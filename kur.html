@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="apple-touch-icon-precomposed" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
-<title>Relic — Key Transfer</title>
+<title>Relic — Anahtar Aktarma</title>
 <style>
 *{-webkit-box-sizing:border-box;box-sizing:border-box}
 body{margin:0;padding:16px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;background:#e9edf1;color:#17212b;line-height:1.45;-webkit-text-size-adjust:100%}
@@ -34,7 +34,7 @@ button.alt{background:#4b5966}
 <body>
 <div class="w">
   <div class="hd">
-    <img id="lg" src="icon.png" onerror="this.style.display='none'" alt="">
+    <img id="lg" src="icon.png" onerror="if(this.src.indexOf('logos/')<0){this.src='logos/icon.png';}else{this.style.display='none';}" alt="">
     <div class="tx"><h1 id="hTitle"></h1><div class="sm" id="hSub"></div></div>
     <button id="lbtn" onclick="toggleLang()"></button>
   </div>
@@ -78,7 +78,6 @@ function encode(ent){
 return {encode:encode};
 })();
 
-/* Keep indices 0..4 identical to older versions for backwards compatibility */
 var NAMES=['gemini','groq','mistral','openrouter','openai','anthropic','deepseek','cerebras'];
 var LABELS=['Google Gemini','Groq','Mistral','OpenRouter','OpenAI','Anthropic Claude','DeepSeek','Cerebras'];
 var ORDER=[0,4,5,1,2,6,7,3];
