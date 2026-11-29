@@ -37,7 +37,7 @@ body.dark #qAv{border-color:#33414f}
 body.dark .qsel{background:#1b242e;color:#e3e8ee;border-color:#33414f}
 #qProv{margin-right:6px;-webkit-flex-shrink:0;flex-shrink:0}
 #qModel{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:80px;max-width:none}
-#qSearch{height:32px;margin-left:6px;padding:0 10px;border-radius:8px;border:1px solid #9aa7b4;background:#fff;color:#4b5966;font-size:13px;font-weight:600;-webkit-appearance:none;-webkit-flex-shrink:0;flex-shrink:0;white-space:nowrap;display:none}
+#qSearch{height:32px;margin-left:6px;padding:0 10px;border-radius:8px;border:1px solid #9aa7b4;background:#fff;color:#4b5966;font-size:13px;font-weight:600;-webkit-appearance:none;-webkit-flex-shrink:0;flex-shrink:0;white-space:nowrap}
 body.dark #qSearch{background:#1b242e;color:#a9b6c3;border-color:#33414f}
 #qSearch.on{background:#0f6f66;color:#fff;border-color:#0f6f66}
 #msgs{-webkit-box-flex:1;-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 10px}
@@ -64,6 +64,8 @@ body.dark .m a{color:#6cb6ff}
 @media (min-width:680px){.rw .m{max-width:560px}}
 .mmeta{font-size:11px;color:#6a7683;margin-bottom:4px;font-weight:600}
 body.dark .mmeta{color:#8b98a6}
+.mnote{font-size:11.5px;color:#8a5a00;background:#fff6df;border:1px solid #ecd496;border-radius:6px;padding:4px 7px;margin-bottom:6px}
+body.dark .mnote{color:#f6d37a;background:#2d2514;border-color:#5b4a20}
 .st{color:#5b6977;font-style:italic;font-size:14px}
 body.dark .st{color:#9aa7b4}
 .gsrc{margin-top:8px;padding-top:6px;border-top:1px solid rgba(120,130,140,.25);font-size:12px;color:#5b6977}
@@ -151,10 +153,10 @@ body.dark .small{color:#8b98a6}
     <button class="tb" id="bSet" onclick="openSet()">Ayarlar</button>
   </div>
   <div id="qbar">
-    <img id="qAv" src="icon.png" onerror="this.src='icon.png';this.onerror=null;" alt="">
+    <img id="qAv" src="icon.png" onerror="imgErr(this)" alt="">
     <select id="qProv" class="qsel" onchange="qProvChange()"></select>
     <select id="qModel" class="qsel" onchange="qModelChange()"></select>
-    <button id="qSearch" onclick="toggleGemSearch()">Web</button>
+    <button id="qSearch" onclick="toggleWebSearch()">Web</button>
   </div>
   <div id="msgs"><div id="msgsIn"></div></div>
   <div id="inp">
@@ -195,6 +197,18 @@ body.dark .small{color:#8b98a6}
 
         <div class="sec" id="secProv">Sağlayıcılar ve API anahtarları</div>
         <div id="provList"></div>
+
+        <div class="sec" id="secWeb">Web Araması</div>
+        <div class="card">
+          <label id="lWebMode">Arama motoru</label>
+          <select id="sWebMode" onchange="saveGeneral()"></select>
+          <label id="lTavKey">Tavily API anahtarı (isteğe bağlı)</label>
+          <div class="row">
+            <input type="password" id="sTavKey" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="saveGeneral()">
+            <button class="sm" id="bTavEye" onclick="toggleTavKey()">Göster</button>
+          </div>
+          <div class="small" id="hWeb">Ücretsiz mod hiçbir API anahtarı istemez (Tavily Keyless + Wikipedia + DuckDuckGo). Tavily anahtarı yalnızca saatlik limiti artırmak istersen isteğe bağlıdır.</div>
+        </div>
 
         <div class="sec" id="secGen">Sohbet ve görünüm</div>
         <div class="card">
@@ -339,49 +353,48 @@ function decode(gray,w,h){
 return {decode:decode};
 })();
 
-/* Keep code indices backwards-compatible with kur.html */
 var CODE_NAMES=['gemini','groq','mistral','openrouter','openai','anthropic','deepseek','cerebras'];
 var UI_PROVS=['gemini','openai','anthropic','groq','mistral','deepseek','cerebras','openrouter'];
 
 var DEF={
   gemini:{
-    name:'Google Gemini', icon:'gemini.png', m:'gemini-3.8-flash',
-    presets:['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro']
+    name:'Google Gemini', icon:'logos/gemini.png', m:'gemini-2.5-flash',
+    presets:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-3.8-flash','gemini-3.5-flash-lite','gemini-2.5-pro']
   },
   openai:{
-    name:'OpenAI', icon:'openai.png', m:'gpt-6-luna',
+    name:'OpenAI', icon:'logos/openai.png', m:'gpt-6-luna',
     u:'https://api.openai.com/v1/chat/completions',
     presets:['gpt-6-luna','gpt-6-astra','gpt-5.4-mini','gpt-4o-mini']
   },
   anthropic:{
-    name:'Anthropic Claude', icon:'anthropic.png', m:'claude-sonnet-5',
+    name:'Anthropic Claude', icon:'logos/anthropic.png', m:'claude-sonnet-5',
     u:'https://api.anthropic.com/v1/messages',
     presets:['claude-sonnet-5','claude-haiku-4-5','claude-opus-5-5','claude-fable-5-1']
   },
   groq:{
-    name:'Groq', icon:'groq.png', m:'openai/gpt-oss-120b',
+    name:'Groq', icon:'logos/groq.png', m:'openai/gpt-oss-120b',
     u:'https://api.groq.com/openai/v1/chat/completions',
     presets:['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.3-70b-versatile','qwen/qwen3-32b']
   },
   mistral:{
-    name:'Mistral', icon:'mistral.png', m:'mistral-small-latest',
+    name:'Mistral', icon:'logos/mistral.png', m:'mistral-small-latest',
     u:'https://api.mistral.ai/v1/chat/completions',
     presets:['mistral-small-latest','mistral-large-latest','mistral-large-4','codestral-latest']
   },
   deepseek:{
-    name:'DeepSeek', icon:'deepseek.png', m:'deepseek-flash',
+    name:'DeepSeek', icon:'logos/deepseek.png', m:'deepseek-flash',
     u:'https://api.deepseek.com/chat/completions',
     presets:['deepseek-flash','deepseek-v4-pro']
   },
   cerebras:{
-    name:'Cerebras', icon:'cerebras.png', m:'gpt-oss-120b',
+    name:'Cerebras', icon:'logos/cerebras.png', m:'gpt-oss-120b',
     u:'https://api.cerebras.ai/v1/chat/completions',
     presets:['gpt-oss-120b','qwen-3.8-27b']
   },
   openrouter:{
-    name:'OpenRouter', icon:'openrouter.png', m:'openrouter/free',
+    name:'OpenRouter', icon:'logos/openrouter.png', m:'openrouter/free',
     u:'https://openrouter.ai/api/v1/chat/completions',
-    presets:['openrouter/free','google/gemini-3.8-flash','openai/gpt-6-luna','anthropic/claude-sonnet-5','deepseek/deepseek-flash']
+    presets:['openrouter/free','google/gemini-2.5-flash','openai/gpt-6-luna','anthropic/claude-sonnet-5','deepseek/deepseek-flash']
   }
 };
 
@@ -392,9 +405,9 @@ var I18N={
     regen:'Yeniden üret', speak:'Sesli oku', noSpeech:'Bu cihazda sesli okuma yok.',
     hintHello:'Merhaba. Aşağıya bir mesaj yaz.',
     hintNeedKey:'Başlamak için Ayarlar bölümünden API anahtarı ekle veya yukarıdan anahtarlı bir servis seç.',
-    searchBtn:'Web Ara', customModel:'Özel model…',
+    customModel:'Özel model…',
     secImp:'Fotoğraftan anahtar ekle', secProv:'Sağlayıcılar ve API anahtarları',
-    secGen:'Sohbet ve görünüm', secAbout:'Hakkında',
+    secWeb:'Web Araması (Ücretsiz / Anahtarsız)', secGen:'Sohbet ve görünüm', secAbout:'Hakkında',
     impHint:'Telefonda kur.html sayfasında oluşan kodun fotoğrafını çek ya da galeriden seç.',
     impReading:'Fotoğraf okunuyor…', impOpenErr:'Fotoğraf açılamadı.',
     impReadErr:'Kod okunamadı. Koda düz tut, ekran parlaklığını aç, kodun tamamı karede olsun.',
@@ -402,7 +415,11 @@ var I18N={
     active:'Aktif', useThis:'Seç', keyReady:'Anahtar kayıtlı', noKey:'Anahtar yok',
     apiKey:'API anahtarı', show:'Göster', hide:'Gizle',
     presetModel:'Hazır modeller', modelId:'Model kimliği (özel yazılabilir)',
-    gemSearchLbl:'Google Aramasını Etkinleştir (canlı web bilgisi)',
+    lWebMode:'Arama motoru',
+    webModeFree:'Ücretsiz Web (Tavily Anahtarsız + Wikipedia + DDG) — Tüm modellerde',
+    webModeGemini:'Gemini Resmi Google Araması (429 olursa Ücretsiz Web\'e düşer)',
+    lTavKey:'Tavily API anahtarı (isteğe bağlı)',
+    hWeb:'Ücretsiz mod hiçbir API anahtarı istemez ve tüm sağlayıcılarla çalışır. Tavily anahtarı yalnızca saatlik limiti artırmak istersen isteğe bağlıdır.',
     lLang:'Dil / Language', lRole:'Hazır rol', lSys:'Sistem talimatı (isteğe bağlı)',
     sysPh:'Örn: Kısa ve Türkçe cevap ver.',
     lFs:'Yazı boyutu', fs1:'Küçük', fs2:'Orta', fs3:'Büyük',
@@ -410,16 +427,20 @@ var I18N={
     lFail:'Kota veya sunucu hatasında diğer anahtarlı servise geç',
     hPrivacy:'Ayarlar, anahtarlar ve sohbetler yalnızca bu cihazda (localStorage) saklanır.',
     rename:'Ad', del:'Sil', delConfirm:'Bu sohbet silinsin mi?', renamePrompt:'Sohbet adı',
-    statusConn:'Bağlanıyor…', statusSearchConn:'Google Araması ile bağlanıyor…',
+    statusConn:'Bağlanıyor…', statusWebSearch:'Web\'de aranıyor…',
+    statusWebDone:'Web kaynakları bulundu, yanıt yazılıyor…',
+    statusWebNone:'Web\'de sonuç çıkmadı, normal yanıt hazırlanıyor…',
+    statusSearchConn:'Google Araması ile bağlanıyor…',
     statusThink:'Düşünüyor…', statusSearching:'Google\'da arıyor',
     sourcesLbl:'Kaynaklar:', searchedLbl:'Arandı:', stoppedNote:'(Durduruldu)',
+    noteGem429:'Gemini resmi Google Araması ücretsiz kotaya (429) takıldı; ücretsiz web araması kullanıldı.',
     errNet:'Bağlantı kurulamadı. İnterneti veya servisin HTTPS/CORS erişimini kontrol et.',
     errQuota:'Kota doldu, biraz bekleyip tekrar dene. ',
     errEmpty:'Boş cevap geldi. Tekrar dene ya da modeli değiştir.',
     errTime:'Zaman aşımı. Tekrar dene.',
     hashSaved:'Relic: anahtar kaydedildi',
     aboutDesc:'Eski iPad ve klasik Safari tarayıcılar için hafif, sunucusuz, gizlilik odaklı yapay zekâ sohbet arayüzü.',
-    aboutBadges:['Sunucusuz','Yerel depolama','Canlı akış','8 Sağlayıcı','GPL-3.0'],
+    aboutBadges:['Sunucusuz','Yerel depolama','Canlı akış','Ücretsiz Web Arama','8 Sağlayıcı','GPL-3.0'],
     aboutDev:'Geliştirici: hasanbkaylan · Lisans: GNU GPL v3',
     aboutGh:'GitHub Profili', aboutKey:'Anahtar Aktarma Aracı (kur.html)',
     roles:[
@@ -437,9 +458,9 @@ var I18N={
     regen:'Regenerate', speak:'Read aloud', noSpeech:'Speech synthesis is not available on this device.',
     hintHello:'Hello. Type a message below.',
     hintNeedKey:'Open Settings to add an API key, or pick a configured provider above.',
-    searchBtn:'Web Search', customModel:'Custom model…',
+    customModel:'Custom model…',
     secImp:'Import keys from photo', secProv:'Providers & API keys',
-    secGen:'Chat & appearance', secAbout:'About',
+    secWeb:'Web Search (Free / Keyless)', secGen:'Chat & appearance', secAbout:'About',
     impHint:'Take a photo of the code generated by kur.html on your phone or pick from your photo library.',
     impReading:'Reading photo…', impOpenErr:'Could not open the image.',
     impReadErr:'Could not read code. Hold camera straight, max screen brightness, keep the whole code in frame.',
@@ -447,7 +468,11 @@ var I18N={
     active:'Active', useThis:'Use', keyReady:'Key saved', noKey:'No key',
     apiKey:'API key', show:'Show', hide:'Hide',
     presetModel:'Preset models', modelId:'Model ID (editable)',
-    gemSearchLbl:'Enable Google Search (live web grounding)',
+    lWebMode:'Search engine',
+    webModeFree:'Free Web (Tavily Keyless + Wikipedia + DDG) — All models',
+    webModeGemini:'Gemini Native Google Search (falls back to Free Web on 429)',
+    lTavKey:'Tavily API key (optional)',
+    hWeb:'Free mode requires no API key and works with every provider. A Tavily key is completely optional if you want higher hourly limits.',
     lLang:'Language / Dil', lRole:'Preset role', lSys:'System prompt (optional)',
     sysPh:'e.g., Be concise and answer clearly.',
     lFs:'Text size', fs1:'Small', fs2:'Medium', fs3:'Large',
@@ -455,16 +480,20 @@ var I18N={
     lFail:'Auto-switch to another configured provider on quota or 5xx error',
     hPrivacy:'Settings, API keys, and chats are stored strictly on this device (localStorage).',
     rename:'Rename', del:'Delete', delConfirm:'Delete this chat?', renamePrompt:'Chat title',
-    statusConn:'Connecting…', statusSearchConn:'Connecting with Google Search…',
+    statusConn:'Connecting…', statusWebSearch:'Searching the web…',
+    statusWebDone:'Web sources found, writing reply…',
+    statusWebNone:'No web hits found, answering directly…',
+    statusSearchConn:'Connecting with Google Search…',
     statusThink:'Thinking…', statusSearching:'Searching Google',
     sourcesLbl:'Sources:', searchedLbl:'Searched:', stoppedNote:'(Stopped)',
+    noteGem429:'Gemini native Google Search hit free-tier quota (429); used free web search instead.',
     errNet:'Connection failed. Check internet connection or HTTPS/CORS access.',
     errQuota:'Rate limit reached, wait a moment and try again. ',
     errEmpty:'Empty response received. Try again or switch model.',
     errTime:'Request timed out. Please try again.',
     hashSaved:'Relic: key saved',
     aboutDesc:'Lightweight, zero-backend, privacy-first AI chat interface built for older iPads and legacy Safari browsers.',
-    aboutBadges:['Zero-Backend','Local-Only','Live Streaming','8 Providers','GPL-3.0'],
+    aboutBadges:['Zero-Backend','Local-Only','Live Streaming','Free Web Search','8 Providers','GPL-3.0'],
     aboutDev:'Developer: hasanbkaylan · License: GNU GPL v3',
     aboutGh:'GitHub Profile', aboutKey:'Key Transfer Tool (kur.html)',
     roles:[
@@ -478,9 +507,15 @@ var I18N={
   }
 };
 
-var S=null, busy=false, activeXhr=null, streamSt=null;
+var S=null, busy=false, activeXhrs=[], streamSt=null, reqGen=0;
 function $(id){ return document.getElementById(id); }
 function LOGO(p){ return (DEF[p]&&DEF[p].icon)?DEF[p].icon:'icon.png'; }
+function imgErr(img){
+  var fb=img.getAttribute('data-fb')||'0';
+  if(fb==='0'){ img.setAttribute('data-fb','1'); img.src='icon.png'; }
+  else if(fb==='1'){ img.setAttribute('data-fb','2'); img.src='logos/icon.png'; }
+  else { img.onerror=null; }
+}
 function langCode(){
   var l=(S&&S.set&&S.set.lang)||'auto';
   if(l==='tr'||l==='en'){ return l; }
@@ -493,13 +528,15 @@ function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 function load(){
   try{ S=JSON.parse(localStorage.getItem('ci1')); }catch(e){ S=null; }
   if(!S||!S.set||!S.chats){
-    S={chats:[],cur:null,set:{prov:'gemini',keys:{},models:{},sys:'',fs:'2',dark:'0',lang:'auto',gemSearch:'1',failover:'1'}};
+    S={chats:[],cur:null,set:{prov:'gemini',keys:{},models:{},sys:'',fs:'2',dark:'0',lang:'auto',webSearch:'0',webMode:'free',tavilyKey:'',failover:'1'}};
   }
   if(!S.set.keys){ S.set.keys={}; }
   if(!S.set.models){ S.set.models={}; }
   if(!DEF[S.set.prov]){ S.set.prov='gemini'; }
   if(!S.set.lang){ S.set.lang='auto'; }
-  if(S.set.gemSearch===undefined){ S.set.gemSearch='1'; }
+  if(S.set.webSearch===undefined){ S.set.webSearch='0'; }
+  if(!S.set.webMode){ S.set.webMode='free'; }
+  if(S.set.tavilyKey===undefined){ S.set.tavilyKey=''; }
   if(S.set.failover===undefined){ S.set.failover='1'; }
   if(!S.chats.length){ mk(); }
   if(!getChat(S.cur)){ S.cur=S.chats[0].id; }
@@ -554,13 +591,14 @@ function renderGrounding(queries,sources){
   return h;
 }
 
-function bubHTML(cls,html,p,mName){
+function bubHTML(cls,html,p,mName,note){
   var src=LOGO(p||S.set.prov);
   var meta='';
   if(p&&DEF[p]){
     meta='<div class="mmeta">'+esc(DEF[p].name)+(mName?' · '+esc(mName):'')+'</div>';
   }
-  return '<div class="rw"><img class="av" src="'+src+'" onerror="this.src=\'icon.png\';this.onerror=null;" alt=""><div class="m b'+cls+'">'+meta+html+'</div></div>';
+  var nhtml=note?'<div class="mnote">'+esc(note)+'</div>':'';
+  return '<div class="rw"><img class="av" src="'+src+'" onerror="imgErr(this)" alt=""><div class="m b'+cls+'">'+meta+nhtml+html+'</div></div>';
 }
 
 function renderQuickBar(){
@@ -581,15 +619,12 @@ function renderQuickBar(){
   }
   h+='<option value="__custom__">'+esc(T('customModel'))+'</option>';
   qm.innerHTML=h;
-  $('qAv').src=LOGO(p);
+  var av=$('qAv');
+  av.setAttribute('data-fb','0');
+  av.src=LOGO(p);
   var qs=$('qSearch');
-  if(p==='gemini'){
-    qs.style.display='inline-block';
-    qs.textContent='Web '+(S.set.gemSearch==='1'?'ON':'OFF');
-    qs.className=S.set.gemSearch==='1'?'on':'';
-  } else {
-    qs.style.display='none';
-  }
+  qs.textContent='Web '+(S.set.webSearch==='1'?'ON':'OFF');
+  qs.className=S.set.webSearch==='1'?'on':'';
 }
 
 function applyLangUI(){
@@ -607,6 +642,12 @@ function applyLangUI(){
   $('secImp').textContent=T('secImp');
   $('hImp').textContent=T('impHint');
   $('secProv').textContent=T('secProv');
+  $('secWeb').textContent=T('secWeb');
+  $('lWebMode').textContent=T('lWebMode');
+  $('sWebMode').innerHTML='<option value="free">'+esc(T('webModeFree'))+'</option><option value="gemini">'+esc(T('webModeGemini'))+'</option>';
+  $('lTavKey').textContent=T('lTavKey');
+  $('bTavEye').textContent=($('sTavKey').type==='text')?T('hide'):T('show');
+  $('hWeb').textContent=T('hWeb');
   $('secGen').textContent=T('secGen');
   $('secAbout').textContent=T('secAbout');
   $('lLang').textContent=T('lLang');
@@ -627,7 +668,7 @@ function applyLangUI(){
   var bd=T('aboutBadges'), bh='';
   for(i=0;i<bd.length;i++){ bh+='<span class="bdg">'+esc(bd[i])+'</span>'; }
   $('aboutBox').innerHTML=
-    '<div class="top"><img src="icon.png" alt=""><div><div class="nm">Relic <span class="ver">v2.0</span></div><div class="small" style="margin-top:3px">'+esc(T('aboutDesc'))+'</div></div></div>'+
+    '<div class="top"><img src="icon.png" onerror="imgErr(this)" alt=""><div><div class="nm">Relic <span class="ver">v2.1</span></div><div class="small" style="margin-top:3px">'+esc(T('aboutDesc'))+'</div></div></div>'+
     '<div class="badges">'+bh+'</div>'+
     '<div class="small" style="margin-top:10px">'+esc(T('aboutDev'))+'</div>'+
     '<a class="abtn" href="https://github.com/hasanbkaylan" target="_blank" rel="noopener">'+esc(T('aboutGh'))+' (github.com/hasanbkaylan)</a>'+
@@ -642,20 +683,20 @@ function render(){
   $('ttl').textContent=title;
   renderQuickBar();
   if(!c.msgs.length&&!streamSt){
-    h='<div class="hint"><img src="icon.png" style="width:72px;height:72px;border-radius:16px;border:1px solid #d4dbe2"><br><br>'+esc(T('hintHello'))+(S.set.keys[S.set.prov]?'':'<br><br>'+esc(T('hintNeedKey')))+'</div>';
+    h='<div class="hint"><img src="icon.png" onerror="imgErr(this)" style="width:72px;height:72px;border-radius:16px;border:1px solid #d4dbe2"><br><br>'+esc(T('hintHello'))+(S.set.keys[S.set.prov]?'':'<br><br>'+esc(T('hintNeedKey')))+'</div>';
   }
   for(i=0;i<c.msgs.length;i++){
     m=c.msgs[i];
     if(m.r==='user'){
       h+='<div class="urw"><div class="m u">'+esc(m.t).replace(/\n/g,'<br>')+'</div></div>';
     } else if(m.e){
-      h+=bubHTML(' e',esc(m.t),m.p,m.m);
+      h+=bubHTML(' e',esc(m.t),m.p,m.m,m.note);
     } else {
-      h+=bubHTML('',md(m.t)+renderGrounding(m.q,m.s),m.p,m.m);
+      h+=bubHTML('',md(m.t)+renderGrounding(m.q,m.s),m.p,m.m,m.note);
     }
   }
   if(streamSt&&streamSt.chat===c){
-    h+='<div class="rw" id="streamRow"><img class="av" src="'+LOGO(streamSt.p)+'" onerror="this.src=\'icon.png\';this.onerror=null;" alt=""><div class="m b" id="streamBub">'+buildStreamInner()+'</div></div>';
+    h+='<div class="rw" id="streamRow"><img class="av" src="'+LOGO(streamSt.p)+'" onerror="imgErr(this)" alt=""><div class="m b" id="streamBub">'+buildStreamInner()+'</div></div>';
   } else if(!busy&&last>=0&&c.msgs[last].r==='bot'){
     h+='<div class="acts"><button class="rg" onclick="regen()">'+esc(T('regen'))+'</button><button class="rg" onclick="speak()">'+esc(T('speak'))+'</button></div>';
   }
@@ -669,9 +710,10 @@ function render(){
 function buildStreamInner(){
   if(!streamSt){ return ''; }
   var meta='<div class="mmeta">'+esc(DEF[streamSt.p].name)+' · '+esc(streamSt.model)+'</div>';
+  var note=streamSt.note?'<div class="mnote">'+esc(streamSt.note)+'</div>':'';
   var body=streamSt.text?md(streamSt.text):'<span class="st">'+esc(streamSt.status)+'</span>';
   var src=renderGrounding(streamSt.queries,streamSt.sources);
-  return meta+body+src;
+  return meta+note+body+src;
 }
 
 function updateStreamBubble(){
@@ -692,7 +734,6 @@ function grow(){
   t.style.height=h+'px';
 }
 
-/* Keyboard / viewport fix for iPad Safari & WebClip */
 function fixViewport(){
   var app=$('app'), vv=window.visualViewport, tx=$('tx'), focused=(document.activeElement===tx);
   if(vv){
@@ -721,6 +762,12 @@ function fixViewport(){
   }
 }
 
+function abortActive(){
+  var i;
+  for(i=0;i<activeXhrs.length;i++){ try{ activeXhrs[i].abort(); }catch(e){} }
+  activeXhrs=[];
+}
+
 function onSendBtn(){
   if(busy){ stopReq(); }
   else { send(); }
@@ -728,19 +775,20 @@ function onSendBtn(){
 
 function stopReq(){
   if(!busy){ return; }
-  if(activeXhr){ try{ activeXhr.abort(); }catch(e){} }
+  reqGen++;
+  abortActive();
   finalizeStream(true);
 }
 
 function finalizeStream(aborted){
-  if(!streamSt){ busy=false; activeXhr=null; render(); return; }
+  if(!streamSt){ busy=false; activeXhrs=[]; render(); return; }
   var st=streamSt, c=st.chat, txt=st.text;
-  streamSt=null; busy=false; activeXhr=null;
+  streamSt=null; busy=false; activeXhrs=[];
   if(txt){
     if(aborted){ txt+='\n\n'+T('stoppedNote'); }
-    c.msgs.push({r:'bot',t:txt,p:st.p,m:st.model,q:st.queries,s:st.sources});
+    c.msgs.push({r:'bot',t:txt,p:st.p,m:st.model,q:st.queries,s:st.sources,note:st.note});
   } else if(!aborted){
-    c.msgs.push({r:'bot',t:T('errEmpty'),e:1,p:st.p,m:st.model});
+    c.msgs.push({r:'bot',t:T('errEmpty'),e:1,p:st.p,m:st.model,note:st.note});
   }
   save();
   if(cur()===c){ render(); }
@@ -786,6 +834,132 @@ function speak(){
   ss.speak(u);
 }
 
+/* Free Keyless Web Search: Tavily Keyless -> Wikipedia + DuckDuckGo Instant Answer */
+function addQuery(st,q){ if(q&&st.queries.indexOf(q)<0){ st.queries.push(q); } }
+function addSource(st,uri,title){
+  if(!uri){ return; }
+  var i;
+  for(i=0;i<st.sources.length;i++){ if(st.sources[i].uri===uri){ return; } }
+  st.sources.push({uri:uri,title:title||uri});
+}
+
+function runWikiDdg(query,gen,cb){
+  var left=2, snippets=[], sources=[], done=false;
+  var hasTr=/[ğüşöçıİĞÜŞÖÇ]/.test(query);
+  var wLang=(hasTr||langCode()==='tr')?'tr':'en';
+
+  function finish(){
+    if(done||gen!==reqGen){ return; }
+    left--;
+    if(left>0){ return; }
+    done=true;
+    cb(snippets.join('\n\n'),sources);
+  }
+
+  var xw=new XMLHttpRequest();
+  activeXhrs.push(xw);
+  xw.open('GET','https://'+wLang+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query)+'&gsrlimit=4&prop=extracts|info&exintro=1&explaintext=1&exchars=500&inprop=url&format=json&origin=*',true);
+  xw.timeout=6000;
+  xw.onreadystatechange=function(){
+    if(xw.readyState!==4){ return; }
+    if(xw.status===200){
+      try{
+        var d=JSON.parse(xw.responseText), pages=d&&d.query&&d.query.pages, k, pg;
+        if(pages){
+          for(k in pages){
+            if(pages.hasOwnProperty(k)){
+              pg=pages[k];
+              if(pg&&pg.title){
+                if(pg.fullurl){ sources.push({uri:pg.fullurl,title:'Wikipedia: '+pg.title}); }
+                snippets.push('[Wikipedia - '+pg.title+'] ('+(pg.fullurl||'')+')\n'+(pg.extract||''));
+              }
+            }
+          }
+        }
+      }catch(e){}
+    }
+    finish();
+  };
+  xw.ontimeout=finish;
+  xw.onerror=finish;
+  xw.send();
+
+  var xd=new XMLHttpRequest();
+  activeXhrs.push(xd);
+  xd.open('GET','https://api.duckduckgo.com/?q='+encodeURIComponent(query)+'&format=json&no_html=1&skip_disambig=1',true);
+  xd.timeout=6000;
+  xd.onreadystatechange=function(){
+    if(xd.readyState!==4){ return; }
+    if(xd.status===200){
+      try{
+        var d=JSON.parse(xd.responseText), i, rt, j, sub;
+        if(d&&d.AbstractText){
+          if(d.AbstractURL){ sources.push({uri:d.AbstractURL,title:d.Heading||'DuckDuckGo'}); }
+          snippets.push('['+(d.Heading||'DuckDuckGo')+'] ('+(d.AbstractURL||'')+')\n'+d.AbstractText);
+        }
+        if(d&&d.RelatedTopics){
+          for(i=0;i<d.RelatedTopics.length&&snippets.length<8;i++){
+            rt=d.RelatedTopics[i];
+            if(rt&&rt.FirstURL&&rt.Text){
+              sources.push({uri:rt.FirstURL,title:rt.Text.substring(0,48)});
+              snippets.push('- '+rt.Text+' ('+rt.FirstURL+')');
+            } else if(rt&&rt.Topics){
+              for(j=0;j<rt.Topics.length&&snippets.length<8;j++){
+                sub=rt.Topics[j];
+                if(sub&&sub.FirstURL&&sub.Text){
+                  sources.push({uri:sub.FirstURL,title:sub.Text.substring(0,48)});
+                  snippets.push('- '+sub.Text+' ('+sub.FirstURL+')');
+                }
+              }
+            }
+          }
+        }
+      }catch(e2){}
+    }
+    finish();
+  };
+  xd.ontimeout=finish;
+  xd.onerror=finish;
+  xd.send();
+}
+
+function runFreeWebSearch(query,gen,cb){
+  var xt=new XMLHttpRequest(), tk=(S.set.tavilyKey||'').replace(/\s+/g,'');
+  activeXhrs.push(xt);
+  xt.open('POST','https://api.tavily.com/search',true);
+  xt.timeout=7500;
+  xt.setRequestHeader('Content-Type','application/json');
+  if(tk){ xt.setRequestHeader('Authorization','Bearer '+tk); }
+  else { xt.setRequestHeader('X-Tavily-Access-Mode','keyless'); }
+
+  function fallback(){
+    if(gen!==reqGen){ return; }
+    runWikiDdg(query,gen,cb);
+  }
+
+  xt.onreadystatechange=function(){
+    if(xt.readyState!==4||gen!==reqGen){ return; }
+    if(xt.status===200){
+      try{
+        var d=JSON.parse(xt.responseText), res=d&&d.results, i, sn=[], src=[];
+        if(res&&res.length){
+          for(i=0;i<res.length;i++){
+            src.push({uri:res[i].url,title:res[i].title||res[i].url});
+            sn.push('['+(i+1)+'] '+(res[i].title||'')+' ('+(res[i].url||'')+')\n'+(res[i].content||''));
+          }
+          cb(sn.join('\n\n'),src);
+          return;
+        }
+      }catch(e){}
+    }
+    fallback();
+  };
+  xt.ontimeout=fallback;
+  xt.onerror=fallback;
+  try{ xt.send(JSON.stringify({query:query,max_results:5,search_depth:'basic'})); }
+  catch(e3){ fallback(); }
+}
+
 function mergeAltMessages(hist,botRole){
   var out=[], i, r, prev;
   for(i=0;i<hist.length;i++){
@@ -798,17 +972,6 @@ function mergeAltMessages(hist,botRole){
     }
   }
   return out;
-}
-
-function addQuery(st,q){
-  if(!q){ return; }
-  if(st.queries.indexOf(q)<0){ st.queries.push(q); }
-}
-function addSource(st,uri,title){
-  if(!uri){ return; }
-  var i;
-  for(i=0;i<st.sources.length;i++){ if(st.sources[i].uri===uri){ return; } }
-  st.sources.push({uri:uri,title:title||uri});
 }
 
 function handleChunkObj(p,d,st){
@@ -859,54 +1022,95 @@ function handleChunkObj(p,d,st){
   }
 }
 
-function ask(p,tried){
+function ask(p,tried,opts){
   var set=S.set, key, model;
-  p=p||set.prov; tried=tried||[];
+  p=p||set.prov; tried=tried||[]; opts=opts||{};
   key=set.keys[p]; model=set.models[p]||DEF[p].m;
-  var c=cur(), i, xhr, url, body, hdr=[], hist=[], alt;
+  var c=cur(), i, hist=[];
   if(!key){ render(); openSet(); return; }
   for(i=0;i<c.msgs.length;i++){ if(!c.msgs[i].e){ hist.push(c.msgs[i]); } }
+  if(!hist.length){ render(); return; }
+
+  var useWeb=(set.webSearch==='1');
+  var useGemNative=(useWeb&&p==='gemini'&&set.webMode==='gemini'&&!opts.forceFree);
+
+  reqGen++;
+  var gen=reqGen;
+  busy=true; activeXhrs=[];
+  streamSt={
+    chat:c, p:p, model:model,
+    status:useGemNative?T('statusSearchConn'):(useWeb?T('statusWebSearch'):T('statusConn')),
+    text:'', queries:[], sources:[], note:opts.note||''
+  };
+  render();
+
+  if(useWeb&&!useGemNative){
+    var lastQ='';
+    for(i=hist.length-1;i>=0;i--){ if(hist[i].r==='user'){ lastQ=hist[i].t; break; } }
+    lastQ=lastQ.replace(/\s+/g,' ').substring(0,180);
+    addQuery(streamSt,lastQ);
+    runFreeWebSearch(lastQ,gen,function(webText,webSources){
+      if(gen!==reqGen){ return; }
+      for(i=0;i<webSources.length;i++){ addSource(streamSt,webSources[i].uri,webSources[i].title); }
+      streamSt.status=webText?T('statusWebDone'):T('statusWebNone');
+      updateStreamBubble();
+      sendAI(p,key,model,c,hist,tried,gen,false,webText,opts);
+    });
+  } else {
+    sendAI(p,key,model,c,hist,tried,gen,useGemNative,'',opts);
+  }
+}
+
+function sendAI(p,key,model,c,hist,tried,gen,useGemNative,webText,opts){
+  if(gen!==reqGen){ return; }
+  var set=S.set, i, xhr, url, body, hdr=[], alt;
+  var workHist=[], sysText=set.sys||'';
+  for(i=0;i<hist.length;i++){ workHist.push({r:hist[i].r,t:hist[i].t}); }
+
+  if(webText){
+    var today=(new Date()).toISOString().substring(0,10);
+    var prefix=(langCode()==='tr'
+      ?'[Güncel Web Arama Sonuçları - '+today+']\nAşağıdaki güncel web sonuçlarını kullanarak cevap ver ve uygun yerlerde kaynakları belirt:\n\n'
+      :'[Live Web Search Results - '+today+']\nUse the live web search results below to answer accurately and cite sources where helpful:\n\n')+webText+'\n\n[Kullanıcı Sorusu / User Question]:\n';
+    for(i=workHist.length-1;i>=0;i--){
+      if(workHist[i].r==='user'){ workHist[i].t=prefix+workHist[i].t; break; }
+    }
+  }
 
   if(p==='gemini'){
     url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(key);
-    alt=mergeAltMessages(hist,'model');
+    alt=mergeAltMessages(workHist,'model');
     var cont=[];
     for(i=0;i<alt.length;i++){ cont.push({role:alt[i].role,parts:[{text:alt[i].text}]}); }
     body={contents:cont};
-    if(set.sys){ body.systemInstruction={parts:[{text:set.sys}]}; }
-    if(set.gemSearch==='1'){ body.tools=[{google_search:{}}]; }
+    if(sysText){ body.systemInstruction={parts:[{text:sysText}]}; }
+    if(useGemNative){ body.tools=[{google_search:{}}]; }
   } else if(p==='anthropic'){
     url=DEF[p].u;
-    alt=mergeAltMessages(hist,'assistant');
+    alt=mergeAltMessages(workHist,'assistant');
     var ams=[];
     for(i=0;i<alt.length;i++){ ams.push({role:alt[i].role,content:alt[i].text}); }
     body={model:model,max_tokens:4096,messages:ams,stream:true};
-    if(set.sys){ body.system=set.sys; }
+    if(sysText){ body.system=sysText; }
     hdr.push(['x-api-key',key]);
     hdr.push(['anthropic-version','2023-06-01']);
     hdr.push(['anthropic-dangerous-direct-browser-access','true']);
   } else {
     url=DEF[p].u;
     var ms=[];
-    if(set.sys){ ms.push({role:'system',content:set.sys}); }
-    for(i=0;i<hist.length;i++){ ms.push({role:hist[i].r==='user'?'user':'assistant',content:hist[i].t}); }
+    if(sysText){ ms.push({role:'system',content:sysText}); }
+    for(i=0;i<workHist.length;i++){ ms.push({role:workHist[i].r==='user'?'user':'assistant',content:workHist[i].t}); }
     body={model:model,messages:ms,stream:true};
     hdr.push(['Authorization','Bearer '+key]);
   }
 
-  busy=true;
-  streamSt={
-    chat:c, p:p, model:model,
-    status:(p==='gemini'&&set.gemSearch==='1')?T('statusSearchConn'):T('statusConn'),
-    text:'', queries:[], sources:[]
-  };
-  render();
-
   var done=false, seen=0, lineBuf='';
   function finishErr(text){
-    if(done){ return; }
-    done=true; busy=false; activeXhr=null; streamSt=null;
-    c.msgs.push({r:'bot',t:text,e:1,p:p,m:model});
+    if(done||gen!==reqGen){ return; }
+    done=true; busy=false; activeXhrs=[];
+    var note=streamSt?streamSt.note:'';
+    streamSt=null;
+    c.msgs.push({r:'bot',t:text,e:1,p:p,m:model,note:note});
     save();
     if(cur()===c){ render(); }
   }
@@ -933,18 +1137,18 @@ function ask(p,tried){
   }
 
   xhr=new XMLHttpRequest();
-  activeXhr=xhr;
+  activeXhrs=[xhr];
   xhr.open('POST',url,true);
   xhr.timeout=120000;
   xhr.setRequestHeader('Content-Type','application/json');
   for(i=0;i<hdr.length;i++){ xhr.setRequestHeader(hdr[i][0],hdr[i][1]); }
   xhr.onprogress=function(){
-    if(done||xhr.status>=400){ return; }
+    if(done||gen!==reqGen||xhr.status>=400){ return; }
     if(!streamSt.text&&streamSt.status===T('statusConn')){ streamSt.status=T('statusThink'); updateStreamBubble(); }
     processSSE();
   };
   xhr.onreadystatechange=function(){
-    if(done){ return; }
+    if(done||gen!==reqGen){ return; }
     if(xhr.readyState===3&&xhr.status>=200&&xhr.status<300){
       processSSE();
       return;
@@ -952,8 +1156,14 @@ function ask(p,tried){
     if(xhr.readyState!==4){ return; }
     if(xhr.status===0){ finishErr(T('errNet')); return; }
     if(xhr.status<200||xhr.status>=300){
+      /* If Gemini native google_search hit 429/400/403, automatically recover via Free Web Search */
+      if(useGemNative&&!opts.forceFree&&(xhr.status===429||xhr.status===400||xhr.status===403)){
+        done=true; activeXhrs=[]; streamSt=null;
+        ask(p,tried,{forceFree:true,note:T('noteGem429')});
+        return;
+      }
       var nx=(xhr.status===429||xhr.status>=500)?nextProv(p,tried.concat([p])):null;
-      if(nx){ done=true; activeXhr=null; streamSt=null; ask(nx,tried.concat([p])); return; }
+      if(nx){ done=true; activeXhrs=[]; streamSt=null; ask(nx,tried.concat([p]),opts); return; }
       var d=null, em='';
       try{ d=JSON.parse(xhr.responseText); }catch(e){}
       if(Object.prototype.toString.call(d)==='[object Array]'&&d[0]){ d=d[0]; }
@@ -983,28 +1193,19 @@ function ask(p,tried){
 }
 
 /* Quick bar handlers */
-function qProvChange(){
-  S.set.prov=$('qProv').value;
-  save(); render();
-}
+function qProvChange(){ S.set.prov=$('qProv').value; save(); render(); }
 function qModelChange(){
   var p=S.set.prov, v=$('qModel').value;
   if(v==='__custom__'){ openSet(); return; }
-  S.set.models[p]=v;
-  save(); render();
+  S.set.models[p]=v; save(); render();
 }
-function toggleGemSearch(){
-  S.set.gemSearch=(S.set.gemSearch==='1')?'0':'1';
+function toggleWebSearch(){
+  S.set.webSearch=(S.set.webSearch==='1')?'0':'1';
   save(); render();
-  if($('shSet').style.display==='flex'||$('shSet').style.display==='-webkit-box'){ buildProvCards(); }
 }
 
 /* Panels */
-function closeSheets(){
-  $('shChats').style.display='none';
-  $('shSet').style.display='none';
-  render();
-}
+function closeSheets(){ $('shChats').style.display='none'; $('shSet').style.display='none'; render(); }
 function openChats(){
   var h='', i, c, title;
   for(i=0;i<S.chats.length;i++){
@@ -1052,7 +1253,7 @@ function buildProvCards(){
 
     h+='<div class="pcard'+(active?' act':'')+'" id="pc_'+id+'">'+
       '<div class="phead">'+
-        '<img src="'+LOGO(id)+'" onerror="this.src=\'icon.png\';this.onerror=null;" alt="">'+
+        '<img src="'+LOGO(id)+'" onerror="imgErr(this)" alt="">'+
         '<div class="pinfo"><div class="pname">'+esc(def.name)+'</div>'+
         '<div class="pstat'+(key?' ok':'')+'" id="pst_'+id+'">'+esc(key?T('keyReady'):T('noKey'))+'</div></div>'+
         '<button class="puse'+(active?' on':'')+'" onclick="selectProv(\''+id+'\')">'+esc(active?T('active'):T('useThis'))+'</button>'+
@@ -1066,16 +1267,12 @@ function buildProvCards(){
       '<select id="ps_'+id+'" onchange="pickPreset(\''+id+'\')">'+opts+'</select>'+
       '<label>'+esc(T('modelId'))+'</label>'+
       '<input type="text" id="pm_'+id+'" value="'+esc(model)+'" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="saveProvModel(\''+id+'\')">'+
-      (id==='gemini'?'<label class="chk"><input type="checkbox" id="pgSearch"'+(S.set.gemSearch==='1'?' checked':'')+' onchange="toggleGemFromSet()"><span>'+esc(T('gemSearchLbl'))+'</span></label>':'')+
     '</div>';
   }
   $('provList').innerHTML=h;
 }
 
-function selectProv(id){
-  S.set.prov=id;
-  save(); buildProvCards(); renderQuickBar();
-}
+function selectProv(id){ S.set.prov=id; save(); buildProvCards(); renderQuickBar(); }
 function saveProvKey(id){
   var v=$('pk_'+id).value.replace(/\s+/g,'');
   S.set.keys[id]=v;
@@ -1088,29 +1285,28 @@ function toggleProvKey(id){
   if(inp.type==='password'){ inp.type='text'; btn.textContent=T('hide'); }
   else { inp.type='password'; btn.textContent=T('show'); }
 }
+function toggleTavKey(){
+  var inp=$('sTavKey'), btn=$('bTavEye');
+  if(inp.type==='password'){ inp.type='text'; btn.textContent=T('hide'); }
+  else { inp.type='password'; btn.textContent=T('show'); }
+}
 function pickPreset(id){
   var v=$('ps_'+id).value;
   if(v==='__custom__'){ $('pm_'+id).focus(); return; }
-  $('pm_'+id).value=v;
-  S.set.models[id]=v;
-  save(); renderQuickBar();
+  $('pm_'+id).value=v; S.set.models[id]=v; save(); renderQuickBar();
 }
 function saveProvModel(id){
   var v=$('pm_'+id).value.replace(/\s+/g,'')||DEF[id].m;
   S.set.models[id]=v;
   var sel=$('ps_'+id), i, found=false;
-  for(i=0;i<DEF[id].presets.length;i++){
-    if(DEF[id].presets[i]===v){ found=true; break; }
-  }
+  for(i=0;i<DEF[id].presets.length;i++){ if(DEF[id].presets[i]===v){ found=true; break; } }
   sel.value=found?v:'__custom__';
-  save(); renderQuickBar();
-}
-function toggleGemFromSet(){
-  S.set.gemSearch=$('pgSearch').checked?'1':'0';
   save(); renderQuickBar();
 }
 
 function fillSet(){
+  $('sWebMode').value=S.set.webMode||'free';
+  $('sTavKey').value=S.set.tavilyKey||'';
   $('sLang').value=S.set.lang||'auto';
   $('sSys').value=S.set.sys||'';
   $('sFs').value=S.set.fs||'2';
@@ -1127,17 +1323,15 @@ function openSet(){
 }
 function saveGeneral(){
   var prevLang=S.set.lang;
+  S.set.webMode=$('sWebMode').value;
+  S.set.tavilyKey=$('sTavKey').value.replace(/\s+/g,'');
   S.set.lang=$('sLang').value;
   S.set.sys=$('sSys').value;
   S.set.fs=$('sFs').value;
   S.set.dark=$('sDark').value;
   S.set.failover=$('sFailover').checked?'1':'0';
   applyTheme(); save();
-  if(prevLang!==S.set.lang){
-    applyLangUI();
-    fillSet();
-    render();
-  }
+  if(prevLang!==S.set.lang){ applyLangUI(); fillSet(); render(); }
 }
 function roleChange(){
   var v=$('sRole').value, roles=T('roles');
@@ -1192,13 +1386,14 @@ function importHash(){
   setTimeout(function(){ alert(T('hashSaved')+' ('+DEF[p].name+').'); },200);
 }
 
+window.imgErr=imgErr;
 window.onSendBtn=onSendBtn; window.regen=regen; window.grow=grow;
 window.openChats=openChats; window.openSet=openSet; window.closeSheets=closeSheets;
 window.speak=speak; window.ren=ren; window.roleChange=roleChange; window.onImg=onImg;
 window.pick=pick; window.del=del; window.newChat=newChat;
-window.qProvChange=qProvChange; window.qModelChange=qModelChange; window.toggleGemSearch=toggleGemSearch;
+window.qProvChange=qProvChange; window.qModelChange=qModelChange; window.toggleWebSearch=toggleWebSearch;
 window.selectProv=selectProv; window.saveProvKey=saveProvKey; window.toggleProvKey=toggleProvKey;
-window.pickPreset=pickPreset; window.saveProvModel=saveProvModel; window.toggleGemFromSet=toggleGemFromSet;
+window.toggleTavKey=toggleTavKey; window.pickPreset=pickPreset; window.saveProvModel=saveProvModel;
 window.saveGeneral=saveGeneral;
 
 load(); importHash(); applyTheme(); applyLangUI(); render();
