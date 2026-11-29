@@ -68,6 +68,8 @@ body.dark .mmeta{color:#8b98a6}
 body.dark .mnote{color:#f6d37a;background:#2d2514;border-color:#5b4a20}
 .st{color:#5b6977;font-style:italic;font-size:14px}
 body.dark .st{color:#9aa7b4}
+.cur{display:inline-block;width:2px;height:1em;background:#1f3a5f;vertical-align:text-bottom;margin-left:2px}
+body.dark .cur{background:#6cb6ff}
 .gsrc{margin-top:8px;padding-top:6px;border-top:1px solid rgba(120,130,140,.25);font-size:12px;color:#5b6977}
 body.dark .gsrc{color:#9aa7b4}
 .gsrc a{display:inline-block;margin:3px 6px 0 0;padding:2px 7px;border-radius:6px;background:rgba(31,58,95,.09);text-decoration:none;font-size:12px}
@@ -123,7 +125,10 @@ body.dark .ci{background:#1b242e;border-color:#2a3643}
 .ci .n{-webkit-box-flex:1;-webkit-flex:1;flex:1;padding:13px;font-size:15px;background:none;border:0;text-align:left;color:inherit;-webkit-appearance:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ci .d{background:none;border:0;color:#b3261e;font-size:14px;padding:13px;-webkit-appearance:none}
 .big{display:block;width:100%;background:#1f3a5f;color:#fff;border:0;border-radius:10px;padding:13px;font-size:16px;margin-top:10px;-webkit-appearance:none}
+.big.alt{background:#4b5966}
 .sheet input[type=file]{width:100%;font-size:15px;padding:6px 0}
+#camWrap{display:none;margin-top:10px;text-align:center}
+#camVid{width:100%;max-width:340px;border-radius:10px;background:#000}
 .msg{border-radius:8px;padding:9px 12px;margin:6px 0;font-size:14px}
 .msg.ok{background:#e3f4e8;color:#14532d;border:1px solid #a7d7b4}
 .msg.er{background:#fbe9e7;color:#8a1c10;border:1px solid #e8b4ad}
@@ -190,9 +195,15 @@ body.dark .small{color:#8b98a6}
       <div class="in">
         <div class="sec" id="secImp">Fotoğraftan anahtar ekle</div>
         <div class="card">
-          <input type="file" id="sImg" accept="image/*" onchange="onImg(this)">
+          <div><input type="file" id="sImg" onchange="onImg(this)"></div>
+          <button class="big alt" id="bCam" style="display:none" onclick="startCam()">Kamerayla Tara (Canlı)</button>
+          <div id="camWrap">
+            <video id="camVid" autoplay playsinline muted></video>
+            <button class="big alt" id="bCamStop" onclick="stopCam()">Kamerayı kapat</button>
+          </div>
           <div id="impRes"></div>
           <div class="small" id="hImp">Telefonda kur.html sayfasında oluşan kodun fotoğrafını çek ya da galeriden seç.</div>
+          <div class="small" id="hImpApp" style="display:none"></div>
         </div>
 
         <div class="sec" id="secProv">Sağlayıcılar ve API anahtarları</div>
@@ -231,6 +242,7 @@ body.dark .small{color:#8b98a6}
           <label id="lDark">Tema</label>
           <select id="sDark" onchange="saveGeneral()"></select>
 
+          <label class="chk"><input type="checkbox" id="sTypewriter" onchange="saveGeneral()"><span id="lType">Daktilo (yazma) efekti (uzunluğa göre akıllı hız)</span></label>
           <label class="chk"><input type="checkbox" id="sFailover" onchange="saveGeneral()"><span id="lFail">Kota veya sunucu hatasında diğer anahtarlı servise geç</span></label>
           <div class="small" id="hPrivacy">Ayarlar, anahtarlar ve sohbetler yalnızca bu cihazda (localStorage) saklanır.</div>
         </div>
@@ -409,6 +421,8 @@ var I18N={
     secImp:'Fotoğraftan anahtar ekle', secProv:'Sağlayıcılar ve API anahtarları',
     secWeb:'Web Araması (Ücretsiz / Anahtarsız)', secGen:'Sohbet ve görünüm', secAbout:'Hakkında',
     impHint:'Telefonda kur.html sayfasında oluşan kodun fotoğrafını çek ya da galeriden seç.',
+    impAppTip:'Ana ekrandan açılan uygulamada iOS dosya seçici "Yardımcı uygulamayla iletişim kurulamadı" hatası verirse, Safari\'den açıp yükleyebilir veya kur.html sayfasının oluşturduğu bağlantıyı kullanabilirsin.',
+    camBtn:'Kamerayla Tara (Canlı)', camStop:'Kamerayı kapat', camWait:'Kodu kameraya göster…', camErr:'Kamera açılamadı.',
     impReading:'Fotoğraf okunuyor…', impOpenErr:'Fotoğraf açılamadı.',
     impReadErr:'Kod okunamadı. Koda düz tut, ekran parlaklığını aç, kodun tamamı karede olsun.',
     impAdded:'anahtarı eklendi.', impUnknown:'Kod okundu ama tanınmadı.',
@@ -424,14 +438,20 @@ var I18N={
     sysPh:'Örn: Kısa ve Türkçe cevap ver.',
     lFs:'Yazı boyutu', fs1:'Küçük', fs2:'Orta', fs3:'Büyük',
     lDark:'Tema', theme0:'Açık', theme1:'Koyu',
+    lType:'Daktilo (yazma) efekti (uzunluğa göre akıllı hız)',
     lFail:'Kota veya sunucu hatasında diğer anahtarlı servise geç',
     hPrivacy:'Ayarlar, anahtarlar ve sohbetler yalnızca bu cihazda (localStorage) saklanır.',
     rename:'Ad', del:'Sil', delConfirm:'Bu sohbet silinsin mi?', renamePrompt:'Sohbet adı',
-    statusConn:'Bağlanıyor…', statusWebSearch:'Web\'de aranıyor…',
-    statusWebDone:'Web kaynakları bulundu, yanıt yazılıyor…',
-    statusWebNone:'Web\'de sonuç çıkmadı, normal yanıt hazırlanıyor…',
+    statusConn:'Sunucuya bağlanıyor…',
+    statusSent:'İstek iletildi, yanıt bekleniyor…',
+    statusWebTav:'Web\'de aranıyor (Tavily)…',
+    statusWebFallback:'Wikipedia & DuckDuckGo aranıyor…',
+    statusWebDone:' kaynak bulundu, modele gönderiliyor…',
+    statusWebNone:'Web\'de sonuç çıkmadı, doğrudan soruluyor…',
     statusSearchConn:'Google Araması ile bağlanıyor…',
-    statusThink:'Düşünüyor…', statusSearching:'Google\'da arıyor',
+    statusThink:'Model düşünüyor / yanıtı hazırlıyor…',
+    statusSearching:'Google\'da arıyor',
+    secUnit:'sn',
     sourcesLbl:'Kaynaklar:', searchedLbl:'Arandı:', stoppedNote:'(Durduruldu)',
     noteGem429:'Gemini resmi Google Araması ücretsiz kotaya (429) takıldı; ücretsiz web araması kullanıldı.',
     errNet:'Bağlantı kurulamadı. İnterneti veya servisin HTTPS/CORS erişimini kontrol et.',
@@ -440,7 +460,7 @@ var I18N={
     errTime:'Zaman aşımı. Tekrar dene.',
     hashSaved:'Relic: anahtar kaydedildi',
     aboutDesc:'Eski iPad ve klasik Safari tarayıcılar için hafif, sunucusuz, gizlilik odaklı yapay zekâ sohbet arayüzü.',
-    aboutBadges:['Sunucusuz','Yerel depolama','Canlı akış','Ücretsiz Web Arama','8 Sağlayıcı','GPL-3.0'],
+    aboutBadges:['Sunucusuz','Yerel depolama','Canlı akış','Daktilo efekti','Ücretsiz Web Arama','8 Sağlayıcı','GPL-3.0'],
     aboutDev:'Geliştirici: hasanbkaylan · Lisans: GNU GPL v3',
     aboutGh:'GitHub Profili', aboutKey:'Anahtar Aktarma Aracı (kur.html)',
     roles:[
@@ -462,6 +482,8 @@ var I18N={
     secImp:'Import keys from photo', secProv:'Providers & API keys',
     secWeb:'Web Search (Free / Keyless)', secGen:'Chat & appearance', secAbout:'About',
     impHint:'Take a photo of the code generated by kur.html on your phone or pick from your photo library.',
+    impAppTip:'If iOS Home Screen mode throws "Couldn\'t communicate with a helper application" on file upload, try the live camera button or open the page in Safari.',
+    camBtn:'Scan with Camera (Live)', camStop:'Close camera', camWait:'Point camera at the code…', camErr:'Could not open camera.',
     impReading:'Reading photo…', impOpenErr:'Could not open the image.',
     impReadErr:'Could not read code. Hold camera straight, max screen brightness, keep the whole code in frame.',
     impAdded:'key imported.', impUnknown:'Code read, but provider was not recognized.',
@@ -477,14 +499,20 @@ var I18N={
     sysPh:'e.g., Be concise and answer clearly.',
     lFs:'Text size', fs1:'Small', fs2:'Medium', fs3:'Large',
     lDark:'Theme', theme0:'Light', theme1:'Dark',
+    lType:'Typewriter effect (adaptive speed)',
     lFail:'Auto-switch to another configured provider on quota or 5xx error',
     hPrivacy:'Settings, API keys, and chats are stored strictly on this device (localStorage).',
     rename:'Rename', del:'Delete', delConfirm:'Delete this chat?', renamePrompt:'Chat title',
-    statusConn:'Connecting…', statusWebSearch:'Searching the web…',
-    statusWebDone:'Web sources found, writing reply…',
+    statusConn:'Connecting to server…',
+    statusSent:'Request sent, waiting for reply…',
+    statusWebTav:'Searching the web (Tavily)…',
+    statusWebFallback:'Searching Wikipedia & DuckDuckGo…',
+    statusWebDone:' sources found, sending to model…',
     statusWebNone:'No web hits found, answering directly…',
     statusSearchConn:'Connecting with Google Search…',
-    statusThink:'Thinking…', statusSearching:'Searching Google',
+    statusThink:'Thinking / preparing reply…',
+    statusSearching:'Searching Google',
+    secUnit:'s',
     sourcesLbl:'Sources:', searchedLbl:'Searched:', stoppedNote:'(Stopped)',
     noteGem429:'Gemini native Google Search hit free-tier quota (429); used free web search instead.',
     errNet:'Connection failed. Check internet connection or HTTPS/CORS access.',
@@ -493,7 +521,7 @@ var I18N={
     errTime:'Request timed out. Please try again.',
     hashSaved:'Relic: key saved',
     aboutDesc:'Lightweight, zero-backend, privacy-first AI chat interface built for older iPads and legacy Safari browsers.',
-    aboutBadges:['Zero-Backend','Local-Only','Live Streaming','Free Web Search','8 Providers','GPL-3.0'],
+    aboutBadges:['Zero-Backend','Local-Only','Live Streaming','Typewriter','Free Web Search','8 Providers','GPL-3.0'],
     aboutDev:'Developer: hasanbkaylan · License: GNU GPL v3',
     aboutGh:'GitHub Profile', aboutKey:'Key Transfer Tool (kur.html)',
     roles:[
@@ -508,6 +536,9 @@ var I18N={
 };
 
 var S=null, busy=false, activeXhrs=[], streamSt=null, reqGen=0;
+var typeTimer=null, waitTimer=null, camStream=null, camTimer=null;
+var baseH=window.innerHeight||768;
+
 function $(id){ return document.getElementById(id); }
 function LOGO(p){ return (DEF[p]&&DEF[p].icon)?DEF[p].icon:'icon.png'; }
 function imgErr(img){
@@ -528,7 +559,7 @@ function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 function load(){
   try{ S=JSON.parse(localStorage.getItem('ci1')); }catch(e){ S=null; }
   if(!S||!S.set||!S.chats){
-    S={chats:[],cur:null,set:{prov:'gemini',keys:{},models:{},sys:'',fs:'2',dark:'0',lang:'auto',webSearch:'0',webMode:'free',tavilyKey:'',failover:'1'}};
+    S={chats:[],cur:null,set:{prov:'gemini',keys:{},models:{},sys:'',fs:'2',dark:'0',lang:'auto',webSearch:'0',webMode:'free',tavilyKey:'',typewriter:'1',failover:'1'}};
   }
   if(!S.set.keys){ S.set.keys={}; }
   if(!S.set.models){ S.set.models={}; }
@@ -537,6 +568,7 @@ function load(){
   if(S.set.webSearch===undefined){ S.set.webSearch='0'; }
   if(!S.set.webMode){ S.set.webMode='free'; }
   if(S.set.tavilyKey===undefined){ S.set.tavilyKey=''; }
+  if(S.set.typewriter===undefined){ S.set.typewriter='1'; }
   if(S.set.failover===undefined){ S.set.failover='1'; }
   if(!S.chats.length){ mk(); }
   if(!getChat(S.cur)){ S.cur=S.chats[0].id; }
@@ -641,6 +673,15 @@ function applyLangUI(){
   $('sb').textContent=busy?T('stop'):T('send');
   $('secImp').textContent=T('secImp');
   $('hImp').textContent=T('impHint');
+  $('bCam').textContent=T('camBtn');
+  $('bCamStop').textContent=T('camStop');
+  if(window.navigator&&window.navigator.standalone){
+    $('hImpApp').style.display='block';
+    $('hImpApp').textContent=T('impAppTip');
+  }
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    $('bCam').style.display='block';
+  }
   $('secProv').textContent=T('secProv');
   $('secWeb').textContent=T('secWeb');
   $('lWebMode').textContent=T('lWebMode');
@@ -656,6 +697,7 @@ function applyLangUI(){
   $('sSys').placeholder=T('sysPh');
   $('lFs').textContent=T('lFs');
   $('lDark').textContent=T('lDark');
+  $('lType').textContent=T('lType');
   $('lFail').textContent=T('lFail');
   $('hPrivacy').textContent=T('hPrivacy');
 
@@ -668,7 +710,7 @@ function applyLangUI(){
   var bd=T('aboutBadges'), bh='';
   for(i=0;i<bd.length;i++){ bh+='<span class="bdg">'+esc(bd[i])+'</span>'; }
   $('aboutBox').innerHTML=
-    '<div class="top"><img src="icon.png" onerror="imgErr(this)" alt=""><div><div class="nm">Relic <span class="ver">v2.1</span></div><div class="small" style="margin-top:3px">'+esc(T('aboutDesc'))+'</div></div></div>'+
+    '<div class="top"><img src="icon.png" onerror="imgErr(this)" alt=""><div><div class="nm">Relic <span class="ver">v2.2</span></div><div class="small" style="margin-top:3px">'+esc(T('aboutDesc'))+'</div></div></div>'+
     '<div class="badges">'+bh+'</div>'+
     '<div class="small" style="margin-top:10px">'+esc(T('aboutDev'))+'</div>'+
     '<a class="abtn" href="https://github.com/hasanbkaylan" target="_blank" rel="noopener">'+esc(T('aboutGh'))+' (github.com/hasanbkaylan)</a>'+
@@ -711,17 +753,64 @@ function buildStreamInner(){
   if(!streamSt){ return ''; }
   var meta='<div class="mmeta">'+esc(DEF[streamSt.p].name)+' · '+esc(streamSt.model)+'</div>';
   var note=streamSt.note?'<div class="mnote">'+esc(streamSt.note)+'</div>':'';
-  var body=streamSt.text?md(streamSt.text):'<span class="st">'+esc(streamSt.status)+'</span>';
-  var src=renderGrounding(streamSt.queries,streamSt.sources);
+  var shown='';
+  if(streamSt.text){
+    shown=(S.set.typewriter!=='0')?streamSt.text.substring(0,streamSt.dispLen):streamSt.text;
+  }
+  var body;
+  if(shown){
+    body=md(shown)+((!streamSt.netDone||streamSt.dispLen<streamSt.text.length)?'<span class="cur"></span>':'');
+  } else {
+    var sec=Math.floor((new Date().getTime()-streamSt.t0)/1000);
+    var tm=sec>0?' ('+sec+' '+T('secUnit')+')':'';
+    body='<span class="st">'+esc(streamSt.status+tm)+'</span>';
+  }
+  var src=(streamSt.netDone&&streamSt.dispLen>=streamSt.text.length)?renderGrounding(streamSt.queries,streamSt.sources):'';
   return meta+note+body+src;
 }
 
 function updateStreamBubble(){
   var el=$('streamBub'), box=$('msgs');
   if(!el||!streamSt){ return; }
-  var nearBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<110;
+  var nearBottom=(box.scrollHeight-box.scrollTop-box.clientHeight)<120;
   el.innerHTML=buildStreamInner();
   if(nearBottom){ box.scrollTop=box.scrollHeight; }
+}
+
+function clearTimers(){
+  if(typeTimer){ clearInterval(typeTimer); typeTimer=null; }
+  if(waitTimer){ clearInterval(waitTimer); waitTimer=null; }
+}
+
+function startTimers(){
+  clearTimers();
+  waitTimer=setInterval(function(){
+    if(!streamSt){ clearTimers(); return; }
+    if(!streamSt.text||(S.set.typewriter!=='0'&&streamSt.dispLen===0)){
+      updateStreamBubble();
+    } else if(waitTimer){
+      clearInterval(waitTimer); waitTimer=null;
+    }
+  },800);
+
+  if(S.set.typewriter==='0'){ return; }
+  typeTimer=setInterval(function(){
+    if(!streamSt){ clearTimers(); return; }
+    var fullLen=streamSt.text.length;
+    if(streamSt.dispLen<fullLen){
+      var rem=fullLen-streamSt.dispLen, step=1;
+      if(rem>2000){ step=Math.ceil(rem/12); }
+      else if(rem>700){ step=Math.ceil(rem/16); }
+      else if(rem>200){ step=Math.ceil(rem/22); }
+      else if(rem>60){ step=4; }
+      else if(rem>18){ step=2; }
+      streamSt.dispLen=Math.min(fullLen,streamSt.dispLen+step);
+      updateStreamBubble();
+    } else if(streamSt.netDone){
+      clearTimers();
+      finalizeStream(false);
+    }
+  },35);
 }
 
 function applyTheme(){
@@ -734,32 +823,39 @@ function grow(){
   t.style.height=h+'px';
 }
 
+/* Accurate iPad Safari & Standalone WebClip keyboard layout fix */
 function fixViewport(){
   var app=$('app'), vv=window.visualViewport, tx=$('tx'), focused=(document.activeElement===tx);
-  if(vv){
-    app.style.top=vv.offsetTop+'px';
-    app.style.bottom='auto';
-    app.style.height=vv.height+'px';
-    if(focused){ $('msgs').scrollTop=$('msgs').scrollHeight; }
-    return;
-  }
-  if(focused){
-    var py=window.pageYOffset||document.documentElement.scrollTop||0;
-    if(py>0&&window.innerHeight>py+140){
-      app.style.top=py+'px';
-      app.style.bottom='auto';
-      app.style.height=(window.innerHeight-py)+'px';
-    } else {
-      app.style.top='0px';
-      app.style.bottom='auto';
-      app.style.height=window.innerHeight+'px';
-    }
-    $('msgs').scrollTop=$('msgs').scrollHeight;
-  } else {
+  if(!focused&&(!vv||vv.height>=baseH-60)){
+    if(window.innerHeight>baseH){ baseH=window.innerHeight; }
     app.style.top='0px';
     app.style.bottom='0px';
     app.style.height='auto';
+    return;
   }
+  if(vv){
+    var topPx=(vv.pageTop!==undefined)?vv.pageTop:((window.pageYOffset||0)+vv.offsetTop);
+    app.style.top=Math.max(0,topPx)+'px';
+    app.style.bottom='auto';
+    app.style.height=Math.max(200,vv.height)+'px';
+    if(focused){ $('msgs').scrollTop=$('msgs').scrollHeight; }
+    return;
+  }
+  var ih=window.innerHeight||document.documentElement.clientHeight||baseH;
+  if(ih<baseH-60){
+    /* Browser already shrank innerHeight for keyboard — do NOT subtract pageYOffset */
+    if((window.pageYOffset||0)!==0){ window.scrollTo(0,0); }
+    app.style.top='0px';
+    app.style.bottom='auto';
+    app.style.height=Math.max(200,ih)+'px';
+  } else {
+    /* Legacy Safari scrolled the page without shrinking innerHeight */
+    var py=window.pageYOffset||document.documentElement.scrollTop||0;
+    app.style.top=py+'px';
+    app.style.bottom='auto';
+    app.style.height=Math.max(200,ih-py)+'px';
+  }
+  if(focused){ $('msgs').scrollTop=$('msgs').scrollHeight; }
 }
 
 function abortActive(){
@@ -776,13 +872,18 @@ function onSendBtn(){
 function stopReq(){
   if(!busy){ return; }
   reqGen++;
+  clearTimers();
   abortActive();
   finalizeStream(true);
 }
 
 function finalizeStream(aborted){
+  clearTimers();
   if(!streamSt){ busy=false; activeXhrs=[]; render(); return; }
   var st=streamSt, c=st.chat, txt=st.text;
+  if(aborted&&S.set.typewriter!=='0'&&st.dispLen>0&&st.dispLen<txt.length){
+    txt=txt.substring(0,st.dispLen);
+  }
   streamSt=null; busy=false; activeXhrs=[];
   if(txt){
     if(aborted){ txt+='\n\n'+T('stoppedNote'); }
@@ -834,7 +935,6 @@ function speak(){
   ss.speak(u);
 }
 
-/* Free Keyless Web Search: Tavily Keyless -> Wikipedia + DuckDuckGo Instant Answer */
 function addQuery(st,q){ if(q&&st.queries.indexOf(q)<0){ st.queries.push(q); } }
 function addSource(st,uri,title){
   if(!uri){ return; }
@@ -880,9 +980,7 @@ function runWikiDdg(query,gen,cb){
     }
     finish();
   };
-  xw.ontimeout=finish;
-  xw.onerror=finish;
-  xw.send();
+  xw.ontimeout=finish; xw.onerror=finish; xw.send();
 
   var xd=new XMLHttpRequest();
   activeXhrs.push(xd);
@@ -918,9 +1016,7 @@ function runWikiDdg(query,gen,cb){
     }
     finish();
   };
-  xd.ontimeout=finish;
-  xd.onerror=finish;
-  xd.send();
+  xd.ontimeout=finish; xd.onerror=finish; xd.send();
 }
 
 function runFreeWebSearch(query,gen,cb){
@@ -934,6 +1030,7 @@ function runFreeWebSearch(query,gen,cb){
 
   function fallback(){
     if(gen!==reqGen){ return; }
+    if(streamSt){ streamSt.status=T('statusWebFallback'); updateStreamBubble(); }
     runWikiDdg(query,gen,cb);
   }
 
@@ -954,8 +1051,7 @@ function runFreeWebSearch(query,gen,cb){
     }
     fallback();
   };
-  xt.ontimeout=fallback;
-  xt.onerror=fallback;
+  xt.ontimeout=fallback; xt.onerror=fallback;
   try{ xt.send(JSON.stringify({query:query,max_results:5,search_depth:'basic'})); }
   catch(e3){ fallback(); }
 }
@@ -1039,10 +1135,13 @@ function ask(p,tried,opts){
   busy=true; activeXhrs=[];
   streamSt={
     chat:c, p:p, model:model,
-    status:useGemNative?T('statusSearchConn'):(useWeb?T('statusWebSearch'):T('statusConn')),
-    text:'', queries:[], sources:[], note:opts.note||''
+    status:useGemNative?T('statusSearchConn'):(useWeb?T('statusWebTav'):T('statusConn')),
+    text:'', dispLen:0, netDone:false,
+    t0:(new Date()).getTime(),
+    queries:[], sources:[], note:opts.note||''
   };
   render();
+  startTimers();
 
   if(useWeb&&!useGemNative){
     var lastQ='';
@@ -1052,7 +1151,7 @@ function ask(p,tried,opts){
     runFreeWebSearch(lastQ,gen,function(webText,webSources){
       if(gen!==reqGen){ return; }
       for(i=0;i<webSources.length;i++){ addSource(streamSt,webSources[i].uri,webSources[i].title); }
-      streamSt.status=webText?T('statusWebDone'):T('statusWebNone');
+      streamSt.status=webText?(webSources.length+T('statusWebDone')):T('statusWebNone');
       updateStreamBubble();
       sendAI(p,key,model,c,hist,tried,gen,false,webText,opts);
     });
@@ -1107,7 +1206,7 @@ function sendAI(p,key,model,c,hist,tried,gen,useGemNative,webText,opts){
   var done=false, seen=0, lineBuf='';
   function finishErr(text){
     if(done||gen!==reqGen){ return; }
-    done=true; busy=false; activeXhrs=[];
+    done=true; clearTimers(); busy=false; activeXhrs=[];
     var note=streamSt?streamSt.note:'';
     streamSt=null;
     c.msgs.push({r:'bot',t:text,e:1,p:p,m:model,note:note});
@@ -1133,7 +1232,10 @@ function sendAI(p,key,model,c,hist,tried,gen,useGemNative,webText,opts){
         }catch(e){}
       }
     }
-    if(changed&&cur()===c){ updateStreamBubble(); }
+    if(changed&&cur()===c){
+      if(S.set.typewriter==='0'){ streamSt.dispLen=streamSt.text.length; }
+      updateStreamBubble();
+    }
   }
 
   xhr=new XMLHttpRequest();
@@ -1144,26 +1246,31 @@ function sendAI(p,key,model,c,hist,tried,gen,useGemNative,webText,opts){
   for(i=0;i<hdr.length;i++){ xhr.setRequestHeader(hdr[i][0],hdr[i][1]); }
   xhr.onprogress=function(){
     if(done||gen!==reqGen||xhr.status>=400){ return; }
-    if(!streamSt.text&&streamSt.status===T('statusConn')){ streamSt.status=T('statusThink'); updateStreamBubble(); }
+    if(!streamSt.text){ streamSt.status=T('statusThink'); updateStreamBubble(); }
     processSSE();
   };
   xhr.onreadystatechange=function(){
     if(done||gen!==reqGen){ return; }
+    if(xhr.readyState===2&&!streamSt.text){
+      streamSt.status=T('statusSent');
+      updateStreamBubble();
+      return;
+    }
     if(xhr.readyState===3&&xhr.status>=200&&xhr.status<300){
+      if(!streamSt.text){ streamSt.status=T('statusThink'); updateStreamBubble(); }
       processSSE();
       return;
     }
     if(xhr.readyState!==4){ return; }
     if(xhr.status===0){ finishErr(T('errNet')); return; }
     if(xhr.status<200||xhr.status>=300){
-      /* If Gemini native google_search hit 429/400/403, automatically recover via Free Web Search */
       if(useGemNative&&!opts.forceFree&&(xhr.status===429||xhr.status===400||xhr.status===403)){
-        done=true; activeXhrs=[]; streamSt=null;
+        done=true; clearTimers(); activeXhrs=[]; streamSt=null;
         ask(p,tried,{forceFree:true,note:T('noteGem429')});
         return;
       }
       var nx=(xhr.status===429||xhr.status>=500)?nextProv(p,tried.concat([p])):null;
-      if(nx){ done=true; activeXhrs=[]; streamSt=null; ask(nx,tried.concat([p]),opts); return; }
+      if(nx){ done=true; clearTimers(); activeXhrs=[]; streamSt=null; ask(nx,tried.concat([p]),opts); return; }
       var d=null, em='';
       try{ d=JSON.parse(xhr.responseText); }catch(e){}
       if(Object.prototype.toString.call(d)==='[object Array]'&&d[0]){ d=d[0]; }
@@ -1186,13 +1293,15 @@ function sendAI(p,key,model,c,hist,tried,gen,useGemNative,webText,opts){
       }catch(e2){}
     }
     done=true;
-    finalizeStream(false);
+    streamSt.netDone=true;
+    if(!streamSt.text||S.set.typewriter==='0'||streamSt.dispLen>=streamSt.text.length){
+      finalizeStream(false);
+    }
   };
   xhr.ontimeout=function(){ finishErr(T('errTime')); };
   xhr.send(JSON.stringify(body));
 }
 
-/* Quick bar handlers */
 function qProvChange(){ S.set.prov=$('qProv').value; save(); render(); }
 function qModelChange(){
   var p=S.set.prov, v=$('qModel').value;
@@ -1204,9 +1313,9 @@ function toggleWebSearch(){
   save(); render();
 }
 
-/* Panels */
-function closeSheets(){ $('shChats').style.display='none'; $('shSet').style.display='none'; render(); }
+function closeSheets(){ stopCam(); $('shChats').style.display='none'; $('shSet').style.display='none'; render(); }
 function openChats(){
+  stopCam();
   var h='', i, c, title;
   for(i=0;i<S.chats.length;i++){
     c=S.chats[i];
@@ -1311,6 +1420,7 @@ function fillSet(){
   $('sSys').value=S.set.sys||'';
   $('sFs').value=S.set.fs||'2';
   $('sDark').value=S.set.dark||'0';
+  $('sTypewriter').checked=(S.set.typewriter!=='0');
   $('sFailover').checked=(S.set.failover!=='0');
   buildProvCards();
 }
@@ -1329,6 +1439,7 @@ function saveGeneral(){
   S.set.sys=$('sSys').value;
   S.set.fs=$('sFs').value;
   S.set.dark=$('sDark').value;
+  S.set.typewriter=$('sTypewriter').checked?'1':'0';
   S.set.failover=$('sFailover').checked?'1':'0';
   applyTheme(); save();
   if(prevLang!==S.set.lang){ applyLangUI(); fillSet(); render(); }
@@ -1339,33 +1450,108 @@ function roleChange(){
   $('sRole').value='';
 }
 
+function applyDecoded(res,box){
+  var i, nm, html='';
+  if(!res){ box.innerHTML='<div class="msg er">'+esc(T('impReadErr'))+'</div>'; return false; }
+  for(i=0;i<res.length;i++){
+    nm=CODE_NAMES[res[i].p]; if(!nm||!DEF[nm]){ continue; }
+    S.set.keys[nm]=res[i].k; if(i===0){ S.set.prov=nm; }
+    html+='<div class="msg ok">'+esc(DEF[nm].name)+' '+esc(T('impAdded'))+'</div>';
+  }
+  save(); fillSet(); renderQuickBar();
+  box.innerHTML=html||'<div class="msg er">'+esc(T('impUnknown'))+'</div>';
+  return true;
+}
+
 function onImg(inp){
-  var f=inp.files&&inp.files[0], U=window.URL||window.webkitURL, img, url, box=$('impRes');
+  var f=inp.files&&inp.files[0], U=window.URL||window.webkitURL, box=$('impRes');
   if(!f){ return; }
   box.innerHTML='<div class="small">'+esc(T('impReading'))+'</div>';
-  url=U.createObjectURL(f); img=new Image();
-  img.onerror=function(){ box.innerHTML='<div class="msg er">'+esc(T('impOpenErr'))+'</div>'; };
-  img.onload=function(){
-    setTimeout(function(){
-      var W=img.naturalWidth||img.width, H=img.naturalHeight||img.height, sc=Math.min(1,900/Math.max(W,H));
-      var w=Math.round(W*sc), h=Math.round(H*sc), cv=document.createElement('canvas'), ctx, d, g, i, res, html='', nm;
-      cv.width=w; cv.height=h; ctx=cv.getContext('2d'); ctx.drawImage(img,0,0,w,h);
-      try{ U.revokeObjectURL(url); }catch(e){}
-      d=ctx.getImageData(0,0,w,h).data; g=new Uint8Array(w*h);
+
+  function loadSrc(src,revoke){
+    var img=new Image();
+    img.onerror=function(){
+      if(revoke){
+        try{ U.revokeObjectURL(src); }catch(e){}
+        if(window.FileReader){
+          var fr=new FileReader();
+          fr.onload=function(ev){ loadSrc(ev.target.result,false); };
+          fr.onerror=function(){ inp.value=''; box.innerHTML='<div class="msg er">'+esc(T('impOpenErr'))+'</div>'; };
+          fr.readAsDataURL(f);
+          return;
+        }
+      }
+      inp.value='';
+      box.innerHTML='<div class="msg er">'+esc(T('impOpenErr'))+'</div>';
+    };
+    img.onload=function(){
+      setTimeout(function(){
+        var W=img.naturalWidth||img.width, H=img.naturalHeight||img.height, sc=Math.min(1,900/Math.max(W,H));
+        var w=Math.round(W*sc), h=Math.round(H*sc), cv=document.createElement('canvas'), ctx, d, g, i, res;
+        cv.width=w; cv.height=h; ctx=cv.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+        if(revoke){ try{ U.revokeObjectURL(src); }catch(e){} }
+        d=ctx.getImageData(0,0,w,h).data; g=new Uint8Array(w*h);
+        for(i=0;i<w*h;i++){ g[i]=(d[i*4]*77+d[i*4+1]*151+d[i*4+2]*28)>>8; }
+        res=RC.decode(g,w,h);
+        inp.value='';
+        applyDecoded(res,box);
+      },50);
+    };
+    img.src=src;
+  }
+
+  if(U&&U.createObjectURL){
+    loadSrc(U.createObjectURL(f),true);
+  } else if(window.FileReader){
+    var fr=new FileReader();
+    fr.onload=function(ev){ loadSrc(ev.target.result,false); };
+    fr.readAsDataURL(f);
+  } else {
+    box.innerHTML='<div class="msg er">'+esc(T('impOpenErr'))+'</div>';
+  }
+}
+
+function stopCam(){
+  if(camTimer){ clearInterval(camTimer); camTimer=null; }
+  if(camStream){
+    try{
+      var ts=camStream.getTracks(), i;
+      for(i=0;i<ts.length;i++){ ts[i].stop(); }
+    }catch(e){}
+    camStream=null;
+  }
+  $('camWrap').style.display='none';
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){ $('bCam').style.display='block'; }
+}
+
+function startCam(){
+  var box=$('impRes'), vid=$('camVid');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ return; }
+  box.innerHTML='<div class="small">'+esc(T('camWait'))+'</div>';
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(function(stream){
+    camStream=stream;
+    vid.srcObject=stream;
+    vid.play();
+    $('bCam').style.display='none';
+    $('camWrap').style.display='block';
+    var cv=document.createElement('canvas'), ctx=cv.getContext('2d');
+    camTimer=setInterval(function(){
+      if(!vid.videoWidth||!vid.videoHeight){ return; }
+      var sc=Math.min(1,720/Math.max(vid.videoWidth,vid.videoHeight));
+      var w=Math.round(vid.videoWidth*sc), h=Math.round(vid.videoHeight*sc);
+      cv.width=w; cv.height=h;
+      ctx.drawImage(vid,0,0,w,h);
+      var d=ctx.getImageData(0,0,w,h).data, g=new Uint8Array(w*h), i, res;
       for(i=0;i<w*h;i++){ g[i]=(d[i*4]*77+d[i*4+1]*151+d[i*4+2]*28)>>8; }
       res=RC.decode(g,w,h);
-      inp.value='';
-      if(!res){ box.innerHTML='<div class="msg er">'+esc(T('impReadErr'))+'</div>'; return; }
-      for(i=0;i<res.length;i++){
-        nm=CODE_NAMES[res[i].p]; if(!nm||!DEF[nm]){ continue; }
-        S.set.keys[nm]=res[i].k; if(i===0){ S.set.prov=nm; }
-        html+='<div class="msg ok">'+esc(DEF[nm].name)+' '+esc(T('impAdded'))+'</div>';
+      if(res){
+        stopCam();
+        applyDecoded(res,box);
       }
-      save(); fillSet(); renderQuickBar();
-      box.innerHTML=html||'<div class="msg er">'+esc(T('impUnknown'))+'</div>';
-    },50);
-  };
-  img.src=url;
+    },380);
+  },function(){
+    box.innerHTML='<div class="msg er">'+esc(T('camErr'))+'</div>';
+  });
 }
 
 function importHash(){
@@ -1390,6 +1576,7 @@ window.imgErr=imgErr;
 window.onSendBtn=onSendBtn; window.regen=regen; window.grow=grow;
 window.openChats=openChats; window.openSet=openSet; window.closeSheets=closeSheets;
 window.speak=speak; window.ren=ren; window.roleChange=roleChange; window.onImg=onImg;
+window.startCam=startCam; window.stopCam=stopCam;
 window.pick=pick; window.del=del; window.newChat=newChat;
 window.qProvChange=qProvChange; window.qModelChange=qModelChange; window.toggleWebSearch=toggleWebSearch;
 window.selectProv=selectProv; window.saveProvKey=saveProvKey; window.toggleProvKey=toggleProvKey;
@@ -1414,8 +1601,18 @@ if(window.visualViewport){
   window.visualViewport.addEventListener('resize',fixViewport);
   window.visualViewport.addEventListener('scroll',fixViewport);
 }
-window.addEventListener('resize',fixViewport);
-window.addEventListener('orientationchange',function(){ setTimeout(fixViewport,250); });
+window.addEventListener('resize',function(){
+  if(document.activeElement!==tx&&(!window.visualViewport||window.visualViewport.height>=window.innerHeight-40)){
+    baseH=window.innerHeight||baseH;
+  }
+  fixViewport();
+});
+window.addEventListener('orientationchange',function(){
+  setTimeout(function(){
+    if(document.activeElement!==tx){ baseH=window.innerHeight||baseH; }
+    fixViewport();
+  },280);
+});
 window.addEventListener('scroll',function(){
   if(document.activeElement===tx){ fixViewport(); }
   else if(window.pageYOffset!==0){ window.scrollTo(0,0); }
